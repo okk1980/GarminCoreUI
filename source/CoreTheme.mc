@@ -1,0 +1,463 @@
+import Toybox.Application;
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+
+//! Shared OLED AMOLED theme palette, UI_Size font scaling (Tiny / Medium / Large),
+//! cached vector typography, and Glance-safe chord/pill/progress drawing primitives.
+(:glance)
+module CoreTheme {
+
+    // OLED Neutrals & Surfaces
+    public const COLOR_BG           = 0x000000;
+    public const COLOR_MODAL_BG     = 0x000000;
+    public const COLOR_CARD_BG      = 0x18181B;
+    public const COLOR_CARD_BORDER  = 0x2E2E33;
+    public const COLOR_TRACK_BG     = 0x26262B;
+    public const COLOR_TINT_WARN    = 0x241708;
+    public const COLOR_TINT_ERR     = 0x2B1012;
+
+    // Universal Semantic Statuses & Accents
+    public const COLOR_EMERALD      = 0x00E676;
+    public const COLOR_AMBER_GOLD   = 0xF39237;
+    public const COLOR_ALERT_RED    = 0xFF3D00;
+    public const COLOR_CYAN         = 0x00D0FF;
+    public const COLOR_NEON_ORANGE  = 0xF46524;
+
+    // Typography Hierarchy
+    public const COLOR_TEXT_PRIMARY = 0xFFFFFF;
+    public const COLOR_TEXT_BODY    = 0xC4C7CC;
+    public const COLOR_TEXT_MUTED   = 0x919196;
+    public const COLOR_TEXT_DIM     = 0x6E6E73;
+
+    // Geometry Radii
+    public const RADIUS_CARD        = 12;
+    public const RADIUS_BUTTON      = 8;
+    public const RADIUS_BADGE       = 4;
+    public const RADIUS_PILL        = 12;
+
+    // Unified Text / UI Scaling Tiers
+    public const UI_SIZE_TINY       = 0;
+    public const UI_SIZE_MEDIUM     = 1;
+    public const UI_SIZE_LARGE      = 2;
+
+    const STORAGE_KEY_UI_SIZE       = "core_ui_size";
+    const STORAGE_KEY_PROP_BASE     = "core_prop_base_ui_size";
+
+    // Configurable Hero Accent + Cached Fonts (no private keyword in Monkey C modules)
+    var _accentColor as Number = COLOR_NEON_ORANGE;
+    var _accentDim as Number = COLOR_TINT_WARN;
+    var _uiSize as Number = -1;
+
+    var _facesBold as Array<String> = [
+        "BarlowCondensed-SemiBold",
+        "BarlowCondensedBold",
+        "RobotoCondensedBold",
+        "BionicBold",
+        "RobotoMedium"
+    ] as Array<String>;
+
+    var _facesRegular as Array<String> = [
+        "BarlowCondensed-Medium",
+        "RobotoCondensedRegular",
+        "BionicMedium",
+        "RobotoRegular"
+    ] as Array<String>;
+
+    var _cachedTitle as Graphics.FontType? = null;
+    var _cachedTitleH as Number = 0;
+    var _cachedCardTitle as Graphics.FontType? = null;
+    var _cachedCardTitleH as Number = 0;
+    var _cachedKeypad as Graphics.FontType? = null;
+    var _cachedKeypadH as Number = 0;
+    var _cachedBody as Graphics.FontType? = null;
+    var _cachedBadge as Graphics.FontType? = null;
+    var _cachedMicro as Graphics.FontType? = null;
+    var _cachedGlanceHeader as Graphics.FontType? = null;
+    var _cachedGlanceHeaderSize as Number = 0;
+    var _cachedGlanceDetail as Graphics.FontType? = null;
+    var _cachedGlanceDetailSize as Number = 0;
+
+    function setAccent(accent as Number, accentDim as Number) as Void {
+        _accentColor = accent;
+        _accentDim = accentDim;
+    }
+
+    function getAccent() as Number {
+        return _accentColor;
+    }
+
+    function getAccentDim() as Number {
+        return _accentDim;
+    }
+
+    function _clearFontCache() as Void {
+        _cachedTitle = null;
+        _cachedTitleH = 0;
+        _cachedCardTitle = null;
+        _cachedCardTitleH = 0;
+        _cachedKeypad = null;
+        _cachedKeypadH = 0;
+        _cachedBody = null;
+        _cachedBadge = null;
+        _cachedMicro = null;
+        _cachedGlanceHeader = null;
+        _cachedGlanceHeaderSize = 0;
+        _cachedGlanceDetail = null;
+        _cachedGlanceDetailSize = 0;
+    }
+
+    function clampUiSize(size as Number) as Number {
+        if (size == UI_SIZE_TINY) {
+            return UI_SIZE_TINY;
+        }
+        if (size == UI_SIZE_LARGE) {
+            return UI_SIZE_LARGE;
+        }
+        return UI_SIZE_MEDIUM;
+    }
+
+    function setUiSize(size as Number) as Void {
+        var norm = clampUiSize(size);
+        if (_uiSize != norm) {
+            _uiSize = norm;
+            _clearFontCache();
+        }
+        Application.Storage.setValue(STORAGE_KEY_UI_SIZE, norm);
+    }
+
+    function refreshUiSize() as Void {
+        var raw = Application.Storage.getValue(STORAGE_KEY_UI_SIZE);
+        if (raw instanceof Number) {
+            var norm = clampUiSize(raw as Number);
+            if (_uiSize != norm) {
+                _uiSize = norm;
+                _clearFontCache();
+            }
+            return;
+        }
+        syncUiSizeFromProperties();
+    }
+
+    //! Syncs Properties.getValue("UI_Size") into Storage using baseline tracking so neither
+    //! on-watch toggles nor Connect IQ Mobile edits overwrite each other unintentionally.
+    function syncUiSizeFromProperties() as Void {
+        var resolved = UI_SIZE_MEDIUM;
+        var hasProp = false;
+        try {
+            var raw = Application.Properties.getValue("UI_Size");
+            if (raw != null && raw instanceof Number) {
+                resolved = clampUiSize(raw as Number);
+                hasProp = true;
+            }
+        } catch (ex) {
+            hasProp = false;
+        }
+
+        if (!hasProp) {
+            var existing = Application.Storage.getValue(STORAGE_KEY_UI_SIZE);
+            var fallback = (existing instanceof Number) ? clampUiSize(existing as Number) : UI_SIZE_MEDIUM;
+            if (_uiSize != fallback) {
+                _uiSize = fallback;
+                _clearFontCache();
+            }
+            return;
+        }
+
+        var savedBase = Application.Storage.getValue(STORAGE_KEY_PROP_BASE);
+        if (!(savedBase instanceof Number)) {
+            Application.Storage.setValue(STORAGE_KEY_PROP_BASE, resolved);
+            if (Application.Storage.getValue(STORAGE_KEY_UI_SIZE) == null) {
+                setUiSize(resolved);
+            } else {
+                refreshUiSize();
+            }
+            return;
+        }
+
+        if ((savedBase as Number) != resolved) {
+            Application.Storage.setValue(STORAGE_KEY_PROP_BASE, resolved);
+            setUiSize(resolved);
+        } else {
+            refreshUiSize();
+        }
+    }
+
+    function getUiSize() as Number {
+        if (_uiSize < 0) {
+            refreshUiSize();
+        }
+        return (_uiSize >= 0) ? _uiSize : UI_SIZE_MEDIUM;
+    }
+
+    function isTinyUi() as Boolean {
+        return getUiSize() == UI_SIZE_TINY;
+    }
+
+    function isMediumUi() as Boolean {
+        return getUiSize() == UI_SIZE_MEDIUM;
+    }
+
+    function isLargeUi() as Boolean {
+        return getUiSize() == UI_SIZE_LARGE;
+    }
+
+    function loadVectorFont(
+        faces as Array<String>,
+        size as Number,
+        fallback as Graphics.FontDefinition
+    ) as Graphics.FontType {
+        if (Graphics has :getVectorFont) {
+            try {
+                var vFont = Graphics.getVectorFont({ :face => faces, :size => size });
+                if (vFont != null) {
+                    return vFont;
+                }
+            } catch (ex) {
+            }
+        }
+        return fallback;
+    }
+
+    function getFontTitle(screenH as Number) as Graphics.FontType {
+        var ui = getUiSize();
+        if (_cachedTitleH == screenH && _cachedTitle != null) {
+            return _cachedTitle as Graphics.FontType;
+        }
+        _cachedTitleH = screenH;
+        var size = 29;
+        var fallback = Graphics.FONT_SMALL;
+        if (ui == UI_SIZE_LARGE) {
+            size = (screenH >= 416) ? 39 : ((screenH >= 360) ? 34 : 29);
+            fallback = (screenH >= 400) ? Graphics.FONT_LARGE : Graphics.FONT_MEDIUM;
+        } else if (ui == UI_SIZE_MEDIUM) {
+            size = (screenH >= 416) ? 33 : ((screenH >= 360) ? 29 : 25);
+            fallback = (screenH >= 400) ? Graphics.FONT_MEDIUM : Graphics.FONT_SMALL;
+        } else {
+            size = (screenH >= 416) ? 28 : ((screenH >= 360) ? 25 : 22);
+            fallback = (screenH >= 400) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
+        }
+        _cachedTitle = loadVectorFont(_facesBold, size, fallback);
+        return _cachedTitle as Graphics.FontType;
+    }
+
+    function getFontCardTitle(screenH as Number) as Graphics.FontType {
+        var ui = getUiSize();
+        if (_cachedCardTitleH == screenH && _cachedCardTitle != null) {
+            return _cachedCardTitle as Graphics.FontType;
+        }
+        _cachedCardTitleH = screenH;
+        var size = 20;
+        var fallback = Graphics.FONT_XTINY;
+        if (ui == UI_SIZE_LARGE) {
+            size = (screenH >= 416) ? 26 : 23;
+            fallback = Graphics.FONT_SMALL;
+        } else if (ui == UI_SIZE_MEDIUM) {
+            size = (screenH >= 416) ? 22 : 20;
+            fallback = Graphics.FONT_TINY;
+        } else {
+            size = (screenH >= 416) ? 19 : 18;
+        }
+        _cachedCardTitle = loadVectorFont(_facesBold, size, fallback);
+        return _cachedCardTitle as Graphics.FontType;
+    }
+
+    function getFontKeypad(screenH as Number) as Graphics.FontType {
+        var ui = getUiSize();
+        if (_cachedKeypadH == screenH && _cachedKeypad != null) {
+            return _cachedKeypad as Graphics.FontType;
+        }
+        _cachedKeypadH = screenH;
+        var size = 21;
+        var fallback = Graphics.FONT_SMALL;
+        if (ui == UI_SIZE_LARGE) {
+            size = (screenH >= 416) ? 28 : 24;
+            fallback = Graphics.FONT_MEDIUM;
+        } else if (ui == UI_SIZE_MEDIUM) {
+            size = (screenH >= 416) ? 24 : 21;
+        } else {
+            size = (screenH >= 416) ? 21 : 19;
+            fallback = Graphics.FONT_TINY;
+        }
+        _cachedKeypad = loadVectorFont(_facesBold, size, fallback);
+        return _cachedKeypad as Graphics.FontType;
+    }
+
+    function getFontBody() as Graphics.FontType {
+        var ui = getUiSize();
+        if (_cachedBody != null) {
+            return _cachedBody as Graphics.FontType;
+        }
+        var size = 22;
+        var fallback = Graphics.FONT_XTINY;
+        if (ui == UI_SIZE_LARGE) {
+            size = 26;
+            fallback = Graphics.FONT_SMALL;
+        } else if (ui == UI_SIZE_TINY) {
+            size = 19;
+        } else {
+            fallback = Graphics.FONT_TINY;
+        }
+        _cachedBody = loadVectorFont(_facesRegular, size, fallback);
+        return _cachedBody as Graphics.FontType;
+    }
+
+    function getFontBadge() as Graphics.FontType {
+        var ui = getUiSize();
+        if (_cachedBadge != null) {
+            return _cachedBadge as Graphics.FontType;
+        }
+        var size = 19;
+        var fallback = Graphics.FONT_XTINY;
+        if (ui == UI_SIZE_LARGE) {
+            size = 22;
+            fallback = Graphics.FONT_TINY;
+        } else if (ui == UI_SIZE_TINY) {
+            size = 17;
+        }
+        _cachedBadge = loadVectorFont(_facesBold, size, fallback);
+        return _cachedBadge as Graphics.FontType;
+    }
+
+    function getFontMicro() as Graphics.FontType {
+        var ui = getUiSize();
+        if (_cachedMicro != null) {
+            return _cachedMicro as Graphics.FontType;
+        }
+        var size = 18;
+        var fallback = Graphics.FONT_XTINY;
+        if (ui == UI_SIZE_LARGE) {
+            size = 21;
+            fallback = Graphics.FONT_TINY;
+        } else if (ui == UI_SIZE_TINY) {
+            size = 17;
+        }
+        _cachedMicro = loadVectorFont(_facesBold, size, fallback);
+        return _cachedMicro as Graphics.FontType;
+    }
+
+    function getFontGlanceHeader(glanceH as Number) as Graphics.FontType {
+        var ui = getUiSize();
+        var size = (glanceH >= 85) ? 25 : 21;
+        var fallback = Graphics.FONT_TINY;
+        if (ui == UI_SIZE_LARGE) {
+            size = (glanceH >= 85) ? 29 : 24;
+            fallback = Graphics.FONT_SMALL;
+        } else if (ui == UI_SIZE_TINY) {
+            size = (glanceH >= 85) ? 21 : 18;
+            fallback = Graphics.FONT_XTINY;
+        }
+        if (_cachedGlanceHeaderSize == size && _cachedGlanceHeader != null) {
+            return _cachedGlanceHeader as Graphics.FontType;
+        }
+        _cachedGlanceHeaderSize = size;
+        _cachedGlanceHeader = loadVectorFont(_facesBold, size, fallback);
+        return _cachedGlanceHeader as Graphics.FontType;
+    }
+
+    function getFontGlanceDetail(glanceH as Number) as Graphics.FontType {
+        var ui = getUiSize();
+        var size = (glanceH >= 85) ? 27 : 22;
+        var fallback = Graphics.FONT_SMALL;
+        if (ui == UI_SIZE_LARGE) {
+            size = (glanceH >= 85) ? 32 : 26;
+            fallback = Graphics.FONT_MEDIUM;
+        } else if (ui == UI_SIZE_TINY) {
+            size = (glanceH >= 85) ? 23 : 19;
+            fallback = Graphics.FONT_TINY;
+        }
+        if (_cachedGlanceDetailSize == size && _cachedGlanceDetail != null) {
+            return _cachedGlanceDetail as Graphics.FontType;
+        }
+        _cachedGlanceDetailSize = size;
+        _cachedGlanceDetail = loadVectorFont(_facesBold, size, fallback);
+        return _cachedGlanceDetail as Graphics.FontType;
+    }
+
+    //! Maximum unclipped horizontal chord width inside circular screen of diameter d
+    //! across vertical span [yTop, yBottom] with bezel safety margin.
+    function getSafeChordWidth(d as Number, yTop as Number, yBottom as Number, margin as Number) as Number {
+        var r = d.toFloat() / 2.0f;
+        var rSafe = r - margin.toFloat();
+        if (rSafe <= 0.0f) {
+            return 0;
+        }
+        var dTop = yTop.toFloat() - r;
+        if (dTop < 0.0f) { dTop = -dTop; }
+        var dBot = yBottom.toFloat() - r;
+        if (dBot < 0.0f) { dBot = -dBot; }
+        var dy = (dTop > dBot) ? dTop : dBot;
+        if (dy >= rSafe) {
+            return 0;
+        }
+        return (2.0f * Math.sqrt((rSafe * rSafe) - (dy * dy))).toNumber();
+    }
+
+    //! Truncates single-line text safely with ".." if it exceeds maxWidth.
+    function truncateText(
+        dc as Graphics.Dc,
+        text as String,
+        font as Graphics.FontType,
+        maxWidth as Number
+    ) as String {
+        if (text.length() == 0 || maxWidth <= 0) {
+            return "";
+        }
+        if (dc.getTextWidthInPixels(text, font) <= maxWidth) {
+            return text;
+        }
+        var cut = text;
+        while (cut.length() > 3 && dc.getTextWidthInPixels(cut + "..", font) > maxWidth) {
+            var next = cut.substring(0, cut.length() - 1);
+            if (next == null) {
+                break;
+            }
+            cut = next;
+        }
+        return cut + "..";
+    }
+
+    function drawStatusPill(
+        dc as Graphics.Dc,
+        leftX as Number,
+        topY as Number,
+        label as String,
+        textColor as Number,
+        bgColor as Number,
+        borderColor as Number,
+        font as Graphics.FontType
+    ) as Number {
+        var textW = dc.getTextWidthInPixels(label, font);
+        var fontH = dc.getFontHeight(font);
+        var pillW = textW + 14;
+        var pillH = fontH + 6;
+        dc.setColor(bgColor, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(leftX, topY, pillW, pillH, RADIUS_BADGE);
+        dc.setColor(borderColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawRoundedRectangle(leftX, topY, pillW, pillH, RADIUS_BADGE);
+        dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(leftX + 7, topY + 3, font, label, Graphics.TEXT_JUSTIFY_LEFT);
+        return pillW;
+    }
+
+    function drawProgressBar(
+        dc as Graphics.Dc,
+        x as Number,
+        y as Number,
+        w as Number,
+        h as Number,
+        pct as Number,
+        fillColor as Number
+    ) as Void {
+        var r = h / 2;
+        dc.setColor(COLOR_TRACK_BG, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(x, y, w, h, r);
+        if (pct > 0) {
+            var fillW = (w * pct) / 100;
+            if (fillW < 4) { fillW = 4; }
+            if (fillW > w) { fillW = w; }
+            dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(x, y, fillW, h, r);
+        }
+    }
+}
