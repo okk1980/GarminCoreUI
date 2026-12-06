@@ -347,3 +347,4 @@ class CoreAboutDelegate extends WatchUi.BehaviorDelegate {
         return false;
     }
 }
+

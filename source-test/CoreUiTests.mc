@@ -4,16 +4,20 @@ import Toybox.Test;
 
 (:test)
 function testCoreThemeUiSizeAndChord(logger as Test.Logger) as Boolean {
-    CoreTheme.setUiSize(CoreTheme.UI_SIZE_TINY);
-    Test.assertEqualMessage(CoreTheme.getUiSize(), CoreTheme.UI_SIZE_TINY, "Expected UI_SIZE_TINY");
-    Test.assertEqualMessage(CoreTheme.isTinyUi(), true, "isTinyUi failed");
+    CoreTheme.setUiSize(CoreTheme.UI_SIZE_NORMAL);
+    Test.assertEqualMessage(CoreTheme.getUiSize(), CoreTheme.UI_SIZE_NORMAL, "Expected UI_SIZE_NORMAL");
+    Test.assertEqualMessage(CoreTheme.isNormalUi(), true, "isNormalUi failed");
 
     CoreTheme.setUiSize(CoreTheme.UI_SIZE_LARGE);
     Test.assertEqualMessage(CoreTheme.getUiSize(), CoreTheme.UI_SIZE_LARGE, "Expected UI_SIZE_LARGE");
     Test.assertEqualMessage(CoreTheme.isLargeUi(), true, "isLargeUi failed");
 
+    CoreTheme.setUiSize(CoreTheme.UI_SIZE_XLARGE);
+    Test.assertEqualMessage(CoreTheme.getUiSize(), CoreTheme.UI_SIZE_XLARGE, "Expected UI_SIZE_XLARGE");
+    Test.assertEqualMessage(CoreTheme.isExtraLargeUi(), true, "isExtraLargeUi failed");
+
     CoreTheme.setUiSize(99);
-    Test.assertEqualMessage(CoreTheme.getUiSize(), CoreTheme.UI_SIZE_MEDIUM, "Expected clamped UI_SIZE_MEDIUM");
+    Test.assertEqualMessage(CoreTheme.getUiSize(), CoreTheme.UI_SIZE_NORMAL, "Expected clamped UI_SIZE_NORMAL");
 
     // Verify circular chord geometry at equator vs top edge (454px Fenix 8 screen)
     var eqChord = CoreTheme.getSafeChordWidth(454, 210, 244, 14);
@@ -51,3 +55,4 @@ function testCoreScreenAndInputHelpers(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(synced, 1, "Default fallback failed");
     return true;
 }
+

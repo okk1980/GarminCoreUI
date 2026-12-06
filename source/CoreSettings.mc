@@ -97,3 +97,4 @@ module CoreSettings {
         return existing;
     }
 }
+

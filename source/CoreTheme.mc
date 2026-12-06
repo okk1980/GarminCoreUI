@@ -3,7 +3,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 
-//! Shared OLED AMOLED theme palette, UI_Size font scaling (Tiny / Medium / Large),
+//! Shared OLED AMOLED theme palette, UI_Size font scaling (Normal / Large / Extra Large),
 //! cached vector typography, and Glance-safe chord/pill/progress drawing primitives.
 (:glance)
 module CoreTheme {
@@ -37,9 +37,9 @@ module CoreTheme {
     public const RADIUS_PILL        = 12;
 
     // Unified Text / UI Scaling Tiers
-    public const UI_SIZE_TINY       = 0;
-    public const UI_SIZE_MEDIUM     = 1;
-    public const UI_SIZE_LARGE      = 2;
+    public const UI_SIZE_NORMAL     = 0;
+    public const UI_SIZE_LARGE      = 1;
+    public const UI_SIZE_XLARGE     = 2;
 
     const STORAGE_KEY_UI_SIZE       = "core_ui_size";
     const STORAGE_KEY_PROP_BASE     = "core_prop_base_ui_size";
@@ -108,13 +108,13 @@ module CoreTheme {
     }
 
     function clampUiSize(size as Number) as Number {
-        if (size == UI_SIZE_TINY) {
-            return UI_SIZE_TINY;
-        }
         if (size == UI_SIZE_LARGE) {
             return UI_SIZE_LARGE;
         }
-        return UI_SIZE_MEDIUM;
+        if (size == UI_SIZE_XLARGE) {
+            return UI_SIZE_XLARGE;
+        }
+        return UI_SIZE_NORMAL;
     }
 
     function setUiSize(size as Number) as Void {
@@ -142,7 +142,7 @@ module CoreTheme {
     //! Syncs Properties.getValue("UI_Size") into Storage using baseline tracking so neither
     //! on-watch toggles nor Connect IQ Mobile edits overwrite each other unintentionally.
     function syncUiSizeFromProperties() as Void {
-        var resolved = UI_SIZE_MEDIUM;
+        var resolved = UI_SIZE_NORMAL;
         var hasProp = false;
         try {
             var raw = Application.Properties.getValue("UI_Size");
@@ -156,7 +156,7 @@ module CoreTheme {
 
         if (!hasProp) {
             var existing = Application.Storage.getValue(STORAGE_KEY_UI_SIZE);
-            var fallback = (existing instanceof Number) ? clampUiSize(existing as Number) : UI_SIZE_MEDIUM;
+            var fallback = (existing instanceof Number) ? clampUiSize(existing as Number) : UI_SIZE_NORMAL;
             if (_uiSize != fallback) {
                 _uiSize = fallback;
                 _clearFontCache();
@@ -187,19 +187,19 @@ module CoreTheme {
         if (_uiSize < 0) {
             refreshUiSize();
         }
-        return (_uiSize >= 0) ? _uiSize : UI_SIZE_MEDIUM;
+        return (_uiSize >= 0) ? _uiSize : UI_SIZE_NORMAL;
     }
 
-    function isTinyUi() as Boolean {
-        return getUiSize() == UI_SIZE_TINY;
-    }
-
-    function isMediumUi() as Boolean {
-        return getUiSize() == UI_SIZE_MEDIUM;
+    function isNormalUi() as Boolean {
+        return getUiSize() == UI_SIZE_NORMAL;
     }
 
     function isLargeUi() as Boolean {
         return getUiSize() == UI_SIZE_LARGE;
+    }
+
+    function isExtraLargeUi() as Boolean {
+        return getUiSize() == UI_SIZE_XLARGE;
     }
 
     function loadVectorFont(
@@ -225,17 +225,17 @@ module CoreTheme {
             return _cachedTitle as Graphics.FontType;
         }
         _cachedTitleH = screenH;
-        var size = 29;
-        var fallback = Graphics.FONT_SMALL;
-        if (ui == UI_SIZE_LARGE) {
+        var size = 39;
+        var fallback = Graphics.FONT_LARGE;
+        if (ui == UI_SIZE_XLARGE) {
+            size = (screenH >= 416) ? 49 : ((screenH >= 360) ? 42 : 36);
+            fallback = Graphics.FONT_LARGE;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = (screenH >= 416) ? 44 : ((screenH >= 360) ? 38 : 33);
+            fallback = Graphics.FONT_LARGE;
+        } else {
             size = (screenH >= 416) ? 39 : ((screenH >= 360) ? 34 : 29);
             fallback = (screenH >= 400) ? Graphics.FONT_LARGE : Graphics.FONT_MEDIUM;
-        } else if (ui == UI_SIZE_MEDIUM) {
-            size = (screenH >= 416) ? 33 : ((screenH >= 360) ? 29 : 25);
-            fallback = (screenH >= 400) ? Graphics.FONT_MEDIUM : Graphics.FONT_SMALL;
-        } else {
-            size = (screenH >= 416) ? 28 : ((screenH >= 360) ? 25 : 22);
-            fallback = (screenH >= 400) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
         }
         _cachedTitle = loadVectorFont(_facesBold, size, fallback);
         return _cachedTitle as Graphics.FontType;
@@ -247,16 +247,16 @@ module CoreTheme {
             return _cachedCardTitle as Graphics.FontType;
         }
         _cachedCardTitleH = screenH;
-        var size = 20;
-        var fallback = Graphics.FONT_XTINY;
-        if (ui == UI_SIZE_LARGE) {
-            size = (screenH >= 416) ? 26 : 23;
-            fallback = Graphics.FONT_SMALL;
-        } else if (ui == UI_SIZE_MEDIUM) {
-            size = (screenH >= 416) ? 22 : 20;
-            fallback = Graphics.FONT_TINY;
+        var size = 26;
+        var fallback = Graphics.FONT_SMALL;
+        if (ui == UI_SIZE_XLARGE) {
+            size = (screenH >= 416) ? 34 : 29;
+            fallback = Graphics.FONT_MEDIUM;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = (screenH >= 416) ? 30 : 26;
+            fallback = Graphics.FONT_MEDIUM;
         } else {
-            size = (screenH >= 416) ? 19 : 18;
+            size = (screenH >= 416) ? 26 : 23;
         }
         _cachedCardTitle = loadVectorFont(_facesBold, size, fallback);
         return _cachedCardTitle as Graphics.FontType;
@@ -268,16 +268,16 @@ module CoreTheme {
             return _cachedKeypad as Graphics.FontType;
         }
         _cachedKeypadH = screenH;
-        var size = 21;
-        var fallback = Graphics.FONT_SMALL;
-        if (ui == UI_SIZE_LARGE) {
-            size = (screenH >= 416) ? 28 : 24;
-            fallback = Graphics.FONT_MEDIUM;
-        } else if (ui == UI_SIZE_MEDIUM) {
-            size = (screenH >= 416) ? 24 : 21;
+        var size = 28;
+        var fallback = Graphics.FONT_MEDIUM;
+        if (ui == UI_SIZE_XLARGE) {
+            size = (screenH >= 416) ? 36 : 30;
+            fallback = Graphics.FONT_LARGE;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = (screenH >= 416) ? 32 : 27;
+            fallback = Graphics.FONT_LARGE;
         } else {
-            size = (screenH >= 416) ? 21 : 19;
-            fallback = Graphics.FONT_TINY;
+            size = (screenH >= 416) ? 28 : 24;
         }
         _cachedKeypad = loadVectorFont(_facesBold, size, fallback);
         return _cachedKeypad as Graphics.FontType;
@@ -288,15 +288,14 @@ module CoreTheme {
         if (_cachedBody != null) {
             return _cachedBody as Graphics.FontType;
         }
-        var size = 22;
-        var fallback = Graphics.FONT_XTINY;
-        if (ui == UI_SIZE_LARGE) {
-            size = 26;
-            fallback = Graphics.FONT_SMALL;
-        } else if (ui == UI_SIZE_TINY) {
-            size = 19;
-        } else {
-            fallback = Graphics.FONT_TINY;
+        var size = 26;
+        var fallback = Graphics.FONT_SMALL;
+        if (ui == UI_SIZE_XLARGE) {
+            size = 34;
+            fallback = Graphics.FONT_LARGE;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = 30;
+            fallback = Graphics.FONT_MEDIUM;
         }
         _cachedBody = loadVectorFont(_facesRegular, size, fallback);
         return _cachedBody as Graphics.FontType;
@@ -307,13 +306,14 @@ module CoreTheme {
         if (_cachedBadge != null) {
             return _cachedBadge as Graphics.FontType;
         }
-        var size = 19;
-        var fallback = Graphics.FONT_XTINY;
-        if (ui == UI_SIZE_LARGE) {
-            size = 22;
-            fallback = Graphics.FONT_TINY;
-        } else if (ui == UI_SIZE_TINY) {
-            size = 17;
+        var size = 22;
+        var fallback = Graphics.FONT_TINY;
+        if (ui == UI_SIZE_XLARGE) {
+            size = 28;
+            fallback = Graphics.FONT_MEDIUM;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = 25;
+            fallback = Graphics.FONT_SMALL;
         }
         _cachedBadge = loadVectorFont(_facesBold, size, fallback);
         return _cachedBadge as Graphics.FontType;
@@ -324,13 +324,14 @@ module CoreTheme {
         if (_cachedMicro != null) {
             return _cachedMicro as Graphics.FontType;
         }
-        var size = 18;
-        var fallback = Graphics.FONT_XTINY;
-        if (ui == UI_SIZE_LARGE) {
-            size = 21;
-            fallback = Graphics.FONT_TINY;
-        } else if (ui == UI_SIZE_TINY) {
-            size = 17;
+        var size = 21;
+        var fallback = Graphics.FONT_TINY;
+        if (ui == UI_SIZE_XLARGE) {
+            size = 27;
+            fallback = Graphics.FONT_SMALL;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = 24;
+            fallback = Graphics.FONT_SMALL;
         }
         _cachedMicro = loadVectorFont(_facesBold, size, fallback);
         return _cachedMicro as Graphics.FontType;
@@ -338,14 +339,14 @@ module CoreTheme {
 
     function getFontGlanceHeader(glanceH as Number) as Graphics.FontType {
         var ui = getUiSize();
-        var size = (glanceH >= 85) ? 25 : 21;
-        var fallback = Graphics.FONT_TINY;
-        if (ui == UI_SIZE_LARGE) {
-            size = (glanceH >= 85) ? 29 : 24;
-            fallback = Graphics.FONT_SMALL;
-        } else if (ui == UI_SIZE_TINY) {
-            size = (glanceH >= 85) ? 21 : 18;
-            fallback = Graphics.FONT_XTINY;
+        var size = (glanceH >= 85) ? 29 : 24;
+        var fallback = Graphics.FONT_SMALL;
+        if (ui == UI_SIZE_XLARGE) {
+            size = (glanceH >= 85) ? 35 : 28;
+            fallback = Graphics.FONT_MEDIUM;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = (glanceH >= 85) ? 32 : 26;
+            fallback = Graphics.FONT_MEDIUM;
         }
         if (_cachedGlanceHeaderSize == size && _cachedGlanceHeader != null) {
             return _cachedGlanceHeader as Graphics.FontType;
@@ -357,14 +358,14 @@ module CoreTheme {
 
     function getFontGlanceDetail(glanceH as Number) as Graphics.FontType {
         var ui = getUiSize();
-        var size = (glanceH >= 85) ? 27 : 22;
-        var fallback = Graphics.FONT_SMALL;
-        if (ui == UI_SIZE_LARGE) {
-            size = (glanceH >= 85) ? 32 : 26;
-            fallback = Graphics.FONT_MEDIUM;
-        } else if (ui == UI_SIZE_TINY) {
-            size = (glanceH >= 85) ? 23 : 19;
-            fallback = Graphics.FONT_TINY;
+        var size = (glanceH >= 85) ? 32 : 26;
+        var fallback = Graphics.FONT_MEDIUM;
+        if (ui == UI_SIZE_XLARGE) {
+            size = (glanceH >= 85) ? 38 : 31;
+            fallback = Graphics.FONT_LARGE;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = (glanceH >= 85) ? 35 : 29;
+            fallback = Graphics.FONT_LARGE;
         }
         if (_cachedGlanceDetailSize == size && _cachedGlanceDetail != null) {
             return _cachedGlanceDetail as Graphics.FontType;
@@ -461,3 +462,4 @@ module CoreTheme {
         }
     }
 }
+

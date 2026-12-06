@@ -211,3 +211,4 @@ module CoreText {
         dc.fillRoundedRectangle(w - 5, thumbY, 3, thumbH, 1);
     }
 }
+

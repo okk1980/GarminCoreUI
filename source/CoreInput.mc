@@ -92,3 +92,4 @@ module CoreInput {
         return x >= rx && x <= (rx + rw) && y >= ry && y <= (ry + rh);
     }
 }
+
