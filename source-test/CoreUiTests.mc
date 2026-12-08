@@ -53,6 +53,19 @@ function testCoreScreenAndInputHelpers(logger as Test.Logger) as Boolean {
     Application.Storage.deleteValue("test_sync_base");
     var synced = CoreSettings.syncNumberProp("nonexistent_prop", "test_sync_val", "test_sync_base", 1, 0, 2);
     Test.assertEqualMessage(synced, 1, "Default fallback failed");
+
+    // CoreSettings opt-in Developer Mode toggle
+    var origDev = CoreSettings.isDevModeEnabled();
+    CoreSettings.setDevModeEnabled(false);
+    Test.assertEqualMessage(CoreSettings.isDevModeEnabled(), false, "Dev mode should be false");
+    Test.assertEqualMessage(CoreSettings.toggleDevMode(), true, "toggleDevMode should enable");
+    Test.assertEqualMessage(CoreSettings.isDevModeEnabled(), true, "Dev mode should be true");
+    Test.assertEqualMessage(CoreSettings.toggleDevMode(), false, "toggleDevMode should disable");
+    CoreSettings.setDevModeEnabled(origDev);
+
+    // CoreTheme canonical Time and Button font tiers resolve non-null
+    Test.assertEqualMessage(CoreTheme.getFontTime(454) != null, true, "getFontTime null");
+    Test.assertEqualMessage(CoreTheme.getFontButton(44) != null, true, "getFontButton null");
     return true;
 }
 

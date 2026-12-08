@@ -68,6 +68,10 @@ module CoreTheme {
     var _cachedTitleH as Number = 0;
     var _cachedCardTitle as Graphics.FontType? = null;
     var _cachedCardTitleH as Number = 0;
+    var _cachedTime as Graphics.FontType? = null;
+    var _cachedTimeH as Number = 0;
+    var _cachedButton as Graphics.FontType? = null;
+    var _cachedButtonSize as Number = 0;
     var _cachedKeypad as Graphics.FontType? = null;
     var _cachedKeypadH as Number = 0;
     var _cachedBody as Graphics.FontType? = null;
@@ -96,6 +100,10 @@ module CoreTheme {
         _cachedTitleH = 0;
         _cachedCardTitle = null;
         _cachedCardTitleH = 0;
+        _cachedTime = null;
+        _cachedTimeH = 0;
+        _cachedButton = null;
+        _cachedButtonSize = 0;
         _cachedKeypad = null;
         _cachedKeypadH = 0;
         _cachedBody = null;
@@ -260,6 +268,52 @@ module CoreTheme {
         }
         _cachedCardTitle = loadVectorFont(_facesBold, size, fallback);
         return _cachedCardTitle as Graphics.FontType;
+    }
+
+    //! Canonical typography for timestamps, scheduled times, and compact section headers.
+    function getFontTime(screenH as Number) as Graphics.FontType {
+        var ui = getUiSize();
+        if (_cachedTimeH == screenH && _cachedTime != null) {
+            return _cachedTime as Graphics.FontType;
+        }
+        _cachedTimeH = screenH;
+        var size = 30;
+        var fallback = Graphics.FONT_XTINY;
+        if (ui == UI_SIZE_XLARGE) {
+            size = (screenH >= 416) ? 42 : ((screenH >= 360) ? 36 : 30);
+            fallback = Graphics.FONT_SMALL;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = (screenH >= 416) ? 36 : ((screenH >= 360) ? 31 : 26);
+            fallback = Graphics.FONT_TINY;
+        } else {
+            size = (screenH >= 416) ? 30 : ((screenH >= 360) ? 26 : 22);
+            fallback = Graphics.FONT_XTINY;
+        }
+        _cachedTime = loadVectorFont(_facesBold, size, fallback);
+        return _cachedTime as Graphics.FontType;
+    }
+
+    //! Height-adaptive typography for primary action buttons and interactive controls.
+    function getFontButton(btnH as Number) as Graphics.FontType {
+        var ui = getUiSize();
+        var size = 24;
+        var fallback = Graphics.FONT_SMALL;
+        if (ui == UI_SIZE_XLARGE) {
+            size = (btnH >= 44) ? 33 : ((btnH >= 38) ? 29 : ((btnH >= 32) ? 26 : 22));
+            fallback = (btnH >= 36) ? Graphics.FONT_MEDIUM : Graphics.FONT_TINY;
+        } else if (ui == UI_SIZE_LARGE) {
+            size = (btnH >= 44) ? 29 : ((btnH >= 38) ? 26 : ((btnH >= 32) ? 23 : 20));
+            fallback = (btnH >= 36) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
+        } else {
+            size = (btnH >= 44) ? 24 : ((btnH >= 38) ? 22 : ((btnH >= 32) ? 20 : 18));
+            fallback = (btnH >= 36) ? Graphics.FONT_SMALL : Graphics.FONT_XTINY;
+        }
+        if (_cachedButtonSize == size && _cachedButton != null) {
+            return _cachedButton as Graphics.FontType;
+        }
+        _cachedButtonSize = size;
+        _cachedButton = loadVectorFont(_facesBold, size, fallback);
+        return _cachedButton as Graphics.FontType;
     }
 
     function getFontKeypad(screenH as Number) as Graphics.FontType {

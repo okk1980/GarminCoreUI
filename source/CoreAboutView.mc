@@ -4,7 +4,9 @@ import Toybox.Time;
 import Toybox.WatchUi;
 
 //! Reusable scrollable About / Version / Privacy screen configured via a Dictionary.
-//! Optional 5-tap Version card developer-mode toggle when :devModeGetter / :onDevToggle are provided.
+//! Optional opt-in 5-tap Version card developer-mode toggle:
+//!   - Built-in storage mode: pass `:enableDevMode => true` (backed by `CoreSettings`, with optional `:onDevToggle` callback for haptics/UI).
+//!   - Custom storage mode: pass both `:devModeGetter` and `:onDevToggle`.
 class CoreAboutView extends WatchUi.View {
 
     public var versionCardTop as Number = -1;
@@ -27,6 +29,7 @@ class CoreAboutView extends WatchUi.View {
     hidden var _strDismissFull as String = "< SWIPE RIGHT OR BACK";
     hidden var _strDismissShort as String = "< SWIPE / BACK";
 
+    hidden var _enableDevMode as Boolean = false;
     hidden var _devModeGetter as (Method() as Boolean)?;
     hidden var _onDevToggle as (Method(enabled as Boolean) as Void)?;
 
@@ -43,6 +46,7 @@ class CoreAboutView extends WatchUi.View {
         if (config[:devOffBadge] instanceof String) { _strDevOff = config[:devOffBadge] as String; }
         if (config[:dismissFull] instanceof String) { _strDismissFull = config[:dismissFull] as String; }
         if (config[:dismissShort] instanceof String) { _strDismissShort = config[:dismissShort] as String; }
+        if (config[:enableDevMode] instanceof Boolean) { _enableDevMode = config[:enableDevMode] as Boolean; }
 
         var getterRaw = config[:devModeGetter];
         if (getterRaw != null) {
@@ -55,7 +59,14 @@ class CoreAboutView extends WatchUi.View {
     }
 
     function hasDevToggle() as Boolean {
-        return _devModeGetter != null && _onDevToggle != null;
+        return _enableDevMode || (_devModeGetter != null && _onDevToggle != null);
+    }
+
+    hidden function isDevModeActive() as Boolean {
+        if (_devModeGetter != null) {
+            return (_devModeGetter as Method() as Boolean).invoke();
+        }
+        return CoreSettings.isDevModeEnabled();
     }
 
     function scroll(delta as Number) as Boolean {
@@ -87,8 +98,13 @@ class CoreAboutView extends WatchUi.View {
 
         if (_tapCount >= 5) {
             _tapCount = 0;
-            var cur = (_devModeGetter as Method() as Boolean).invoke();
-            (_onDevToggle as Method(enabled as Boolean) as Void).invoke(!cur);
+            var nextState = !isDevModeActive();
+            if (_devModeGetter == null) {
+                CoreSettings.setDevModeEnabled(nextState);
+            }
+            if (_onDevToggle != null) {
+                (_onDevToggle as Method(enabled as Boolean) as Void).invoke(nextState);
+            }
         }
         WatchUi.requestUpdate();
     }
@@ -154,7 +170,7 @@ class CoreAboutView extends WatchUi.View {
 
         // 3. Version Card (optional 5-tap Dev Mode)
         var devSupport = hasDevToggle();
-        var devEnabled = devSupport ? (_devModeGetter as Method() as Boolean).invoke() : false;
+        var devEnabled = devSupport ? isDevModeActive() : false;
         var hintLines = (_strVerHint.length() > 0)
             ? CoreText.wrapText(dc, _strVerHint, fontBody, maxTextW)
             : ([] as Array<String>);

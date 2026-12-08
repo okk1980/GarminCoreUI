@@ -5,6 +5,33 @@ import Toybox.Lang;
 //! sync into runtime state without clobbering unchanged on-watch menu toggles.
 module CoreSettings {
 
+    public const STORAGE_KEY_DEV_MODE = "core_dev_mode";
+
+    //! Returns whether opt-in Developer Mode is currently enabled in persistent Storage.
+    function isDevModeEnabled() as Boolean {
+        if (Application.Storage has :getValue) {
+            var raw = Application.Storage.getValue(STORAGE_KEY_DEV_MODE);
+            if (raw instanceof Boolean) {
+                return raw as Boolean;
+            }
+        }
+        return false;
+    }
+
+    //! Persists the opt-in Developer Mode state in Storage.
+    function setDevModeEnabled(enabled as Boolean) as Void {
+        if (Application.Storage has :setValue) {
+            Application.Storage.setValue(STORAGE_KEY_DEV_MODE, enabled);
+        }
+    }
+
+    //! Toggles Developer Mode in Storage and returns the new enabled state.
+    function toggleDevMode() as Boolean {
+        var next = !isDevModeEnabled();
+        setDevModeEnabled(next);
+        return next;
+    }
+
     function syncNumberProp(
         propKey as String,
         storageKey as String,
