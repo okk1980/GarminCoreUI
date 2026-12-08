@@ -151,8 +151,6 @@ module CoreText {
 
         dc.setColor(fillColor, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(pillX, topY, pillW, pillH, pillH / 2);
-        dc.setColor(borderColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawRoundedRectangle(pillX, topY, pillW, pillH, pillH / 2);
 
         dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(screenW / 2, topY + 3, fontBadge, chosen, Graphics.TEXT_JUSTIFY_CENTER);
@@ -207,8 +205,28 @@ module CoreText {
         else if (progress > 1.0f) { progress = 1.0f; }
         var thumbY = barStartY + ((barAreaH - thumbH) * progress).toNumber();
 
-        dc.setColor(0x3B4654, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0x3B465E, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(w - 5, thumbY, 3, thumbH, 1);
+    }
+
+    //! Draws a subtle 2px accent focus ring around the currently highlighted 5-button item.
+    function drawFocusRing(
+        dc as Graphics.Dc,
+        x as Number,
+        y as Number,
+        w as Number,
+        h as Number,
+        radius as Number,
+        color as Number
+    ) as Void {
+        if (dc has :setPenWidth) {
+            dc.setPenWidth(2);
+        }
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawRoundedRectangle(x, y, w, h, radius);
+        if (dc has :setPenWidth) {
+            dc.setPenWidth(1);
+        }
     }
 }
 

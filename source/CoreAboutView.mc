@@ -138,43 +138,40 @@ class CoreAboutView extends WatchUi.View {
         var topStart = CoreScreen.getHeaderTopY(h);
         var curY = topStart - scrollOffset;
 
-        // 1. Header Pill
-        var pillH = CoreText.drawHeaderPill(
-            dc, w, curY, _strHeader, _strHeader,
-            CoreTheme.COLOR_CARD_BG, CoreTheme.COLOR_AMBER_GOLD, CoreTheme.COLOR_TEXT_PRIMARY
-        );
-        curY += pillH + 12;
-
-        // 2. App Name Card
-        if (_strAppName.length() > 0) {
-            var nameLines = CoreText.wrapText(dc, _strAppName, fontTitle, maxTextW);
-            var appCardH = 10 + (nameLines.size() * (titleH + 2)) + 10;
-            if (curY + appCardH > 0 && curY < h) {
-                dc.setColor(CoreTheme.COLOR_CARD_BG, Graphics.COLOR_TRANSPARENT);
-                dc.fillRoundedRectangle(cardX, curY, cardW, appCardH, CoreTheme.RADIUS_CARD);
-                dc.setColor(CoreTheme.COLOR_CARD_BORDER, Graphics.COLOR_TRANSPARENT);
-                dc.drawRoundedRectangle(cardX, curY, cardW, appCardH, CoreTheme.RADIUS_CARD);
-
-                dc.setColor(CoreTheme.getAccent(), Graphics.COLOR_TRANSPARENT);
-                dc.fillRoundedRectangle(cardX + 6, curY + 6, 5, appCardH - 12, 2);
-
-                var nameY = curY + 10;
-                dc.setColor(CoreTheme.COLOR_TEXT_PRIMARY, Graphics.COLOR_TRANSPARENT);
-                for (var i = 0; i < nameLines.size(); i++) {
-                    dc.drawText(cardX + padLeft, nameY, fontTitle, nameLines[i], Graphics.TEXT_JUSTIFY_LEFT);
-                    nameY += titleH + 2;
-                }
-            }
-            curY += appCardH + 10;
+        // 1. Solid Midnight Slate Top Header Band + Eyebrow + App Title
+        var nameLines = (_strAppName.length() > 0)
+            ? CoreText.wrapTextAtY(dc, _strAppName, fontTitle, cardW, w, topStart + badgeH + 4, titleH + 2, true, 16)
+            : ([] as Array<String>);
+        var headerBlockH = badgeH + 6 + (nameLines.size() * (titleH + 2)) + 12;
+        var bandBottom = curY + headerBlockH;
+        if (bandBottom > 0) {
+            dc.setColor(CoreTheme.COLOR_HEADER_BG, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(0, 0, w, bandBottom);
         }
+        if (curY + badgeH > 0 && curY < h) {
+            var headerChord = CoreTheme.getSafeChordWidth(w, topStart, topStart + badgeH, 14);
+            var safeHeader = CoreTheme.truncateText(dc, _strHeader, fontBadge, (headerChord > 60) ? headerChord : cardW);
+            dc.setColor(CoreTheme.COLOR_TEXT_MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, curY, fontBadge, safeHeader, Graphics.TEXT_JUSTIFY_CENTER);
+        }
+        curY += badgeH + 4;
 
-        // 3. Version Card (optional 5-tap Dev Mode)
+        dc.setColor(CoreTheme.COLOR_TEXT_PRIMARY, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < nameLines.size(); i++) {
+            if (curY + titleH > 0 && curY < h) {
+                dc.drawText(w / 2, curY, fontTitle, nameLines[i], Graphics.TEXT_JUSTIFY_CENTER);
+            }
+            curY += titleH + 2;
+        }
+        curY += 16;
+
+        // 2. Version Tile (Borderless solid stepped tile; subtle 2px ring only during active 5-tap)
         var devSupport = hasDevToggle();
         var devEnabled = devSupport ? isDevModeActive() : false;
         var hintLines = (_strVerHint.length() > 0)
             ? CoreText.wrapText(dc, _strVerHint, fontBody, maxTextW)
             : ([] as Array<String>);
-        var verPadY = 10;
+        var verPadY = 12;
         var hintBlockH = (hintLines.size() > 0) ? (4 + (hintLines.size() * (bodyH + 2))) : 0;
         var verCardH = verPadY + badgeH + 6 + titleH + hintBlockH + verPadY;
         versionCardTop = curY;
@@ -182,24 +179,22 @@ class CoreAboutView extends WatchUi.View {
 
         if (curY + verCardH > 0 && curY < h) {
             var verAccent = devEnabled ? CoreTheme.COLOR_EMERALD : CoreTheme.COLOR_AMBER_GOLD;
-            var verBorder = (_tapCount > 0) ? CoreTheme.COLOR_AMBER_GOLD : CoreTheme.COLOR_CARD_BORDER;
+            var verBg = devEnabled ? CoreTheme.COLOR_TINT_OK : CoreTheme.COLOR_CARD_ELEVATED;
 
-            dc.setColor(CoreTheme.COLOR_CARD_BG, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(verBg, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(cardX, curY, cardW, verCardH, CoreTheme.RADIUS_CARD);
-            dc.setColor(verBorder, Graphics.COLOR_TRANSPARENT);
-            dc.drawRoundedRectangle(cardX, curY, cardW, verCardH, CoreTheme.RADIUS_CARD);
-
-            dc.setColor(verAccent, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(cardX + 6, curY + 6, 5, verCardH - 12, 2);
+            if (_tapCount > 0) {
+                CoreText.drawFocusRing(dc, cardX, curY, cardW, verCardH, CoreTheme.RADIUS_CARD, CoreTheme.COLOR_AMBER_GOLD);
+            }
 
             var rowY = curY + verPadY;
             var titleMaxW = maxTextW;
 
             if (devSupport) {
                 var devBadgeLabel = devEnabled ? _strDevOn : _strDevOff;
-                var devBadgeBg = devEnabled ? 0x10261A : CoreTheme.COLOR_TRACK_BG;
-                var devBadgeFg = devEnabled ? CoreTheme.COLOR_EMERALD : CoreTheme.COLOR_TEXT_DIM;
-                var badgeW = dc.getTextWidthInPixels(devBadgeLabel, fontBadge) + 12;
+                var devBadgeBg = devEnabled ? CoreTheme.COLOR_EMERALD : CoreTheme.COLOR_TRACK_BG;
+                var devBadgeFg = devEnabled ? CoreTheme.COLOR_BG : CoreTheme.COLOR_TEXT_MUTED;
+                var badgeW = dc.getTextWidthInPixels(devBadgeLabel, fontBadge) + 14;
                 var badgePillH = badgeH + 4;
                 var badgeX = cardX + cardW - padRight - badgeW;
 
@@ -239,19 +234,17 @@ class CoreAboutView extends WatchUi.View {
                 rowY += bodyH + 2;
             }
         }
-        curY += verCardH + 10;
+        curY += verCardH + 12;
 
-        // 4. Privacy / Info Card
+        // 3. Privacy / Info Tile (Borderless solid resting slate tile)
         if (_strInfoBody.length() > 0) {
             var infoLines = CoreText.wrapText(dc, _strInfoBody, fontBody, maxTextW);
-            var stCardH = 10 + badgeH + 4 + (infoLines.size() * (bodyH + 2)) + 10;
+            var stCardH = 12 + badgeH + 4 + (infoLines.size() * (bodyH + 2)) + 12;
             if (curY + stCardH > 0 && curY < h) {
                 dc.setColor(CoreTheme.COLOR_CARD_BG, Graphics.COLOR_TRANSPARENT);
                 dc.fillRoundedRectangle(cardX, curY, cardW, stCardH, CoreTheme.RADIUS_CARD);
-                dc.setColor(CoreTheme.COLOR_CARD_BORDER, Graphics.COLOR_TRANSPARENT);
-                dc.drawRoundedRectangle(cardX, curY, cardW, stCardH, CoreTheme.RADIUS_CARD);
 
-                var stY = curY + 10;
+                var stY = curY + 12;
                 dc.setColor(CoreTheme.COLOR_TEXT_MUTED, Graphics.COLOR_TRANSPARENT);
                 dc.drawText(
                     cardX + padLeft, stY, fontBadge,

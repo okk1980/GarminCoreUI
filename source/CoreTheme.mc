@@ -3,38 +3,43 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 
-//! Shared OLED AMOLED theme palette, UI_Size font scaling (Normal / Large / Extra Large),
+//! Shared Midnight Slate AMOLED theme palette, UI_Size font scaling (Normal / Large / Extra Large),
 //! cached vector typography, and Glance-safe chord/pill/progress drawing primitives.
 (:glance)
 module CoreTheme {
 
-    // OLED Neutrals & Surfaces
-    public const COLOR_BG           = 0x000000;
-    public const COLOR_MODAL_BG     = 0x000000;
-    public const COLOR_CARD_BG      = 0x18181B;
-    public const COLOR_CARD_BORDER  = 0x2E2E33;
-    public const COLOR_TRACK_BG     = 0x26262B;
-    public const COLOR_TINT_WARN    = 0x241708;
-    public const COLOR_TINT_ERR     = 0x2B1012;
+    // Midnight Slate Stepped Surfaces (Borderless Elevation)
+    public const COLOR_BG            = 0x0D111A; // Deep midnight navy-graphite canvas
+    public const COLOR_MODAL_BG      = 0x0D111A;
+    public const COLOR_HEADER_BG     = 0x141A26; // Subtle solid top header band
+    public const COLOR_CARD_BG       = 0x171D2B; // Resting borderless solid tile
+    public const COLOR_CARD_ELEVATED = 0x21283B; // Elevated / active / hero solid tile
+    public const COLOR_CARD_BORDER   = 0x252E44; // Subtle divider / optional stroke
+    public const COLOR_TRACK_BG      = 0x232C40; // Progress bar track / neutral button
+    public const COLOR_TINT_OK       = 0x123828; // Solid tinted emerald tile (Take / OK / Dev ON)
+    public const COLOR_TINT_WARN     = 0x25201D; // Solid warm charcoal-amber tile (Snooze / Warn)
+    public const COLOR_TINT_ERR      = 0x2A1921; // Solid deep crimson-slate tile (Skip / Alert)
+    public const COLOR_ICON_BG_WARN  = 0x36291A; // Rounded icon badge fill for amber actions
+    public const COLOR_ICON_BG_ERR   = 0x4A1F28; // Rounded icon badge fill for alert/skip actions
 
     // Universal Semantic Statuses & Accents
-    public const COLOR_EMERALD      = 0x00E676;
-    public const COLOR_AMBER_GOLD   = 0xF39237;
-    public const COLOR_ALERT_RED    = 0xFF3D00;
-    public const COLOR_CYAN         = 0x00D0FF;
-    public const COLOR_NEON_ORANGE  = 0xF46524;
+    public const COLOR_EMERALD       = 0x00E676;
+    public const COLOR_AMBER_GOLD    = 0xF39237;
+    public const COLOR_ALERT_RED     = 0xFF3D00;
+    public const COLOR_CYAN          = 0x00D0FF;
+    public const COLOR_NEON_ORANGE   = 0xF46524;
 
     // Typography Hierarchy
-    public const COLOR_TEXT_PRIMARY = 0xFFFFFF;
-    public const COLOR_TEXT_BODY    = 0xC4C7CC;
-    public const COLOR_TEXT_MUTED   = 0x919196;
-    public const COLOR_TEXT_DIM     = 0x6E6E73;
+    public const COLOR_TEXT_PRIMARY  = 0xF8FAFC;
+    public const COLOR_TEXT_BODY     = 0xC8D1E3;
+    public const COLOR_TEXT_MUTED    = 0x9BA6BD;
+    public const COLOR_TEXT_DIM      = 0x7C879E;
 
-    // Geometry Radii
-    public const RADIUS_CARD        = 12;
-    public const RADIUS_BUTTON      = 8;
-    public const RADIUS_BADGE       = 4;
-    public const RADIUS_PILL        = 12;
+    // Geometry Radii (Modern Soft-Rounded Solid Surfaces)
+    public const RADIUS_CARD         = 20;
+    public const RADIUS_BUTTON       = 12;
+    public const RADIUS_BADGE        = 8;
+    public const RADIUS_PILL         = 14;
 
     // Unified Text / UI Scaling Tiers
     public const UI_SIZE_NORMAL     = 0;
@@ -488,8 +493,10 @@ module CoreTheme {
         var pillH = fontH + 6;
         dc.setColor(bgColor, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(leftX, topY, pillW, pillH, RADIUS_BADGE);
-        dc.setColor(borderColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawRoundedRectangle(leftX, topY, pillW, pillH, RADIUS_BADGE);
+        if (borderColor != bgColor && borderColor >= 0) {
+            dc.setColor(borderColor, Graphics.COLOR_TRANSPARENT);
+            dc.drawRoundedRectangle(leftX, topY, pillW, pillH, RADIUS_BADGE);
+        }
         dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(leftX + 7, topY + 3, font, label, Graphics.TEXT_JUSTIFY_LEFT);
         return pillW;

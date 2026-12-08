@@ -1,6 +1,6 @@
 # GarminCoreUI
 
-Shared Connect IQ AMOLED UI & UA library for Fenix 8+ Garmin watch apps (`454×454`, `416×416`, `390×390`, plus MIP fallbacks). Provides one unified visual language across apps: OLED neutrals, per-app hero accent, 3-tier `UI_Size` scaling (`0=Normal`, `1=Large`, `2=Extra Large`), cached system vector fonts, round-screen chord & text wrapping, screen/grid touch hit-testing, `Properties -> Storage` baseline sync, and an opt-in 5-tap Developer Mode inside `CoreAboutView`.
+Shared Connect IQ AMOLED UI & UA library for Fenix 8+ Garmin watch apps (`454×454`, `416×416`, `390×390`, plus MIP fallbacks). Provides one unified **Midnight Slate** solid stepped-surface visual language across apps (zero wireframe borders on resting tiles, subtle `2px` accent focus rings for 5-button navigation, soft `20px` corners), per-app hero accent, 3-tier `UI_Size` scaling (`0=Normal`, `1=Large`, `2=Extra Large`), cached system vector fonts, round-screen chord & text wrapping, screen/grid touch hit-testing, `Properties -> Storage` baseline sync, and an opt-in 5-tap Developer Mode inside `CoreAboutView`.
 
 ---
 
@@ -27,11 +27,11 @@ To keep all Garmin apps visually and behaviorally consistent **without** floodin
 
 ### 3.1 `CoreTheme` (`source/CoreTheme.mc` — `(:glance)`)
 
-#### Palette & Geometry Tokens
-- **OLED Surfaces:** `COLOR_BG` (`0x000000`), `COLOR_MODAL_BG` (`0x000000`), `COLOR_CARD_BG` (`0x18181B`), `COLOR_CARD_BORDER` (`0x2E2E33`), `COLOR_TRACK_BG` (`0x26262B`), `COLOR_TINT_WARN` (`0x241708`), `COLOR_TINT_ERR` (`0x2B1012`).
+#### Palette & Geometry Tokens (Midnight Slate — Solid Stepped Surfaces)
+- **Stepped Slate Surfaces (Borderless Elevation):** `COLOR_BG` (`0x0D111A`), `COLOR_MODAL_BG` (`0x0D111A`), `COLOR_HEADER_BG` (`0x141A26` top header band), `COLOR_CARD_BG` (`0x171D2B` resting tile), `COLOR_CARD_ELEVATED` (`0x21283B` active/hero tile), `COLOR_CARD_BORDER` (`0x252E44` subtle divider), `COLOR_TRACK_BG` (`0x232C40`), `COLOR_TINT_OK` (`0x123828`), `COLOR_TINT_WARN` (`0x25201D`), `COLOR_TINT_ERR` (`0x2A1921`), `COLOR_ICON_BG_WARN` (`0x36291A`), `COLOR_ICON_BG_ERR` (`0x4A1F28`).
 - **Semantic Statuses & Accents:** `COLOR_EMERALD` (`0x00E676`), `COLOR_AMBER_GOLD` (`0xF39237`), `COLOR_ALERT_RED` (`0xFF3D00`), `COLOR_CYAN` (`0x00D0FF`), `COLOR_NEON_ORANGE` (`0xF46524`).
-- **Text Hierarchy:** `COLOR_TEXT_PRIMARY` (`0xFFFFFF`), `COLOR_TEXT_BODY` (`0xC4C7CC`), `COLOR_TEXT_MUTED` (`0x919196`), `COLOR_TEXT_DIM` (`0x6E6E73`).
-- **Radii:** `RADIUS_CARD` (`12`), `RADIUS_BUTTON` (`8`), `RADIUS_BADGE` (`4`), `RADIUS_PILL` (`12`).
+- **Text Hierarchy:** `COLOR_TEXT_PRIMARY` (`0xF8FAFC`), `COLOR_TEXT_BODY` (`0xC8D1E3`), `COLOR_TEXT_MUTED` (`0x9BA6BD`), `COLOR_TEXT_DIM` (`0x7C879E`).
+- **Radii & Focus:** `RADIUS_CARD` (`20`), `RADIUS_BUTTON` (`12`), `RADIUS_BADGE` (`8`), `RADIUS_PILL` (`14`). Resting tiles and pills have **zero borders**; 5-button hardware focus uses a subtle `2px` accent outline.
 - **Per-App Hero Accent:** `setAccent(accent, accentDim)`, `getAccent()`, `getAccentDim()`.
 
 #### `UI_Size` Scaling (`0=Normal`, `1=Large`, `2=Extra Large`)
@@ -69,6 +69,7 @@ Built-in face chains (`loadVectorFont(faces, size, fallback)`):
 - `drawHeaderPill(dc, screenW, topY, label, fallbackLabel, fillColor, borderColor, textColor)` — returns pill height.
 - `drawDismissHint(dc, w, h, y, maxW, hintFull, hintShort)` — chord-safe dismissal footer (`< SWIPE RIGHT OR BACK` / `< SWIPE / BACK`), returns next Y.
 - `drawScrollIndicator(dc, w, h, scrollOffset, maxScroll, visibleH, totalContentH)` — right-bezel scroll thumb.
+- `drawFocusRing(dc, x, y, w, h, radius, color)` — subtle `2px` accent focus outline for 5-button navigation.
 
 ### 3.3 `CoreScreen` (`source/CoreScreen.mc` — foreground-only)
 - `getScreenTier(screenD)` → `TIER_COMPACT` (`<400`), `TIER_STANDARD` (`400..449`), `TIER_LARGE` (`>=450`).
